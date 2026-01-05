@@ -1,0 +1,8 @@
+flask
+openai
+python-dotenv
+requests
+gunicorn
+jsonschema
+selenium
+webdriver-manager

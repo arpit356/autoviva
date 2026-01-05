@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign up - AutoViva</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center">
+  <div class="bg-white p-8 rounded shadow-md w-full max-w-md">
+    <h2 class="text-2xl font-bold mb-4">Create an account</h2>
+    <form id="signupForm" class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium">Full name</label>
+        <input name="full_name" id="full_name" class="mt-1 w-full border p-2 rounded" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium">Username</label>
+        <input name="username" id="username" class="mt-1 w-full border p-2 rounded" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium">Password</label>
+        <input type="password" name="password" id="password" class="mt-1 w-full border p-2 rounded" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium">Course</label>
+        <input name="course" id="course" class="mt-1 w-full border p-2 rounded" placeholder="BTech / Diploma" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium">Branch</label>
+        <input name="branch" id="branch" class="mt-1 w-full border p-2 rounded" placeholder="Computer Engineering" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium">Semester</label>
+        <input name="semester" id="semester" class="mt-1 w-full border p-2 rounded" placeholder="6" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium">Domain of Interest</label>
+        <input name="domain" id="domain" class="mt-1 w-full border p-2 rounded" placeholder="AI / Web / Security" />
+      </div>
+      <button class="w-full bg-blue-600 text-white py-2 rounded">Sign up</button>
+      <p class="text-xs text-gray-500 mt-2">Already have an account? <a href="/login" class="text-blue-600">Log in</a></p>
+      <div id="message" class="text-sm mt-2"></div>
+    </form>
+  </div>
+  <script>
+    const form = document.getElementById('signupForm');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.querySelector('button');
+      btn.disabled = true;
+      const data = {
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value,
+        full_name: document.getElementById('full_name').value,
+        course: document.getElementById('course').value,
+        branch: document.getElementById('branch').value,
+        semester: document.getElementById('semester').value,
+        domain: document.getElementById('domain').value
+      };
+      try {
+        const res = await fetch('/signup', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+        const j = await res.json();
+        const msg = document.getElementById('message');
+        if (j.ok) {
+          msg.innerHTML = '<span class="text-green-600">Account created. Redirecting...</span>';
+          setTimeout(()=> location.href = '/', 800);
+        } else {
+          msg.innerHTML = `<span class="text-red-600">${j.error || 'Error'}</span>`;
+        }
+      } catch (err) {
+        document.getElementById('message').innerHTML = '<span class="text-red-600">Network error</span>';
+      } finally {
+        document.querySelector('button').disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

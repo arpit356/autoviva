@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AutoViva – Project Recommendation System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-blue-600 text-white py-4 shadow">
+        <div class="max-w-5xl mx-auto flex items-center justify-between px-4">
+            <div>
+                <h1 class="text-2xl font-bold">AutoViva</h1>
+                <p class="text-xs mt-0.5">AI Project Recommendation & Viva Prep</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                {% if username %}
+                    <div class="text-sm">Hello, <strong>{{ username }}</strong></div>
+                    <a href="/logout" class="text-sm bg-gray-100 text-gray-800 px-3 py-1 rounded">Logout</a>
+                {% else %}
+                    <a href="/login" class="text-sm bg-white text-blue-600 px-3 py-1 rounded">Login</a>
+                    <a href="/signup" class="text-sm bg-white text-blue-600 px-3 py-1 rounded">Sign up</a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-5xl mx-auto mt-8 bg-white p-6 rounded-lg shadow">
+
+        <!-- Form -->
+        <form id="projectForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <div>
+                <label class="block font-semibold">Course</label>
+                <input id="course" type="text" placeholder="Diploma / BTech"
+                       class="w-full border p-2 rounded focus:outline-none focus:ring focus:ring-blue-300">
+            </div>
+
+            <div>
+                <label class="block font-semibold">Branch</label>
+                <input id="branch" type="text" placeholder="Computer Engineering"
+                       class="w-full border p-2 rounded focus:outline-none focus:ring focus:ring-blue-300">
+            </div>
+
+            <div>
+                <label class="block font-semibold">Semester</label>
+                <input id="semester" type="text" placeholder="6"
+                       class="w-full border p-2 rounded focus:outline-none focus:ring focus:ring-blue-300">
+            </div>
+
+            <div>
+                <label class="block font-semibold">Domain of Interest</label>
+                <input id="domain" type="text" placeholder="AI / Web / Security"
+                       class="w-full border p-2 rounded focus:outline-none focus:ring focus:ring-blue-300">
+            </div>
+
+            <div class="md:col-span-2">
+                <button type="submit"
+                        class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition">
+                    Recommend Project
+                </button>
+            </div>
+        </form>
+
+        <!-- Loading -->
+        <div id="loading" class="text-center mt-4 hidden md:col-span-2">
+            <p class="text-blue-600 font-semibold">Generating recommendation...</p>
+        </div>
+
+        <!-- Result -->
+        <div id="result" class="mt-6 whitespace-pre-wrap text-gray-800 md:col-span-2 bg-gray-50 p-4 rounded"></div>
+        <button id="differentBtn" class="mt-4 w-full bg-gray-600 text-white py-2 rounded hover:bg-gray-700 hidden md:col-span-2">Give me a different idea</button>
+        <button id="historyBtn" class="mt-4 w-full bg-green-600 text-white py-2 rounded hover:bg-green-700 md:col-span-2">View history</button>
+
+        <!-- Candidates -->
+        <div id="candidates" class="mt-6 grid gap-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 md:col-span-2"></div>
+
+        <!-- History panel -->
+        <div id="historyPanel" class="mt-4 bg-gray-50 p-4 rounded hidden">
+            <h3 class="font-semibold mb-2">Your Recommendations</h3>
+            <div id="historyList" class="space-y-3"></div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center text-sm text-gray-500 mt-6">
+        © 2025 AutoViva | AI Based Academic Assistance
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        const form = document.getElementById("projectForm");
+        const resultDiv = document.getElementById("result");
+        const loadingDiv = document.getElementById("loading");
+        const differentBtn = document.getElementById("differentBtn");
+
+        async function sendRecommendation(data) {
+            const response = await fetch("/recommend", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+            return await response.json();
+        }
+
+        form.addEventListener("submit", async function (e) {
+            e.preventDefault();
+
+            resultDiv.innerHTML = "";
+            loadingDiv.classList.remove("hidden");
+            differentBtn.classList.add("hidden");
+
+            const data = {
+                course: document.getElementById("course").value,
+                branch: document.getElementById("branch").value,
+                semester: document.getElementById("semester").value,
+                domain: document.getElementById("domain").value
+            };
+
+            try {
+                const result = await sendRecommendation(data);
+                loadingDiv.classList.add("hidden");
+
+                if (result.error) {
+                    resultDiv.innerHTML = `<p class="text-red-600">${result.error}</p>`;
+                } else {
+                    resultDiv.innerText = result.result;
+                    differentBtn.classList.remove("hidden");
+
+                    // display candidate options
+                    const candDiv = document.getElementById('candidates');
+                    candDiv.innerHTML = '';
+                    if (result.candidates && result.candidates.length) {
+                        result.candidates.forEach((c, idx) => {
+                            const card = document.createElement('div');
+                            card.className = 'bg-white p-4 rounded shadow-sm';
+                            card.innerHTML = `<div class="font-semibold">${c.title}</div><div class="text-sm text-gray-600 mt-1">${c.preview}</div><button class="mt-3 w-full bg-blue-600 text-white py-1 rounded selectBtn" data-idx="${idx}">Select</button>`;
+                            candDiv.appendChild(card);
+                        });
+                        // attach listeners
+                        document.querySelectorAll('.selectBtn').forEach(btn => {
+                            btn.addEventListener('click', async (e) => {
+                                const idx = e.currentTarget.dataset.idx;
+                                const c = result.candidates[idx];
+                                // send select
+                                const r = await fetch('/select', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({title: c.title, content: c.content})});
+                                const j = await r.json();
+                                if (j.ok) {
+                                    resultDiv.innerText = c.content + '\n\n(Selected and saved)';
+                                } else {
+                                    resultDiv.innerHTML = `<p class="text-red-600">${j.error || 'Could not save selection'}</p>`;
+                                }
+                            });
+                        });
+                    }
+                }
+
+            } catch (error) {
+                loadingDiv.classList.add("hidden");
+                resultDiv.innerHTML = "<p class='text-red-600'>Something went wrong.</p>";
+            }
+        });
+
+        differentBtn.addEventListener('click', async function (e) {
+            e.preventDefault();
+            differentBtn.disabled = true;
+            resultDiv.innerHTML = "";
+            loadingDiv.classList.remove("hidden");
+
+            const data = {
+                course: document.getElementById("course").value,
+                branch: document.getElementById("branch").value,
+                semester: document.getElementById("semester").value,
+                domain: document.getElementById("domain").value,
+                different: true
+            };
+
+            try {
+                const result = await sendRecommendation(data);
+                loadingDiv.classList.add("hidden");
+                if (result.error) {
+                    resultDiv.innerHTML = `<p class="text-red-600">${result.error}</p>`;
+                } else {
+                    resultDiv.innerText = result.result;
+                    differentBtn.classList.remove("hidden");
+                    // display candidate options
+                    const candDiv = document.getElementById('candidates');
+                    candDiv.innerHTML = '';
+                    if (result.candidates && result.candidates.length) {
+                        result.candidates.forEach((c, idx) => {
+                            const card = document.createElement('div');
+                            card.className = 'bg-white p-4 rounded shadow-sm';
+                            card.innerHTML = `<div class="font-semibold">${c.title}</div><div class="text-sm text-gray-600 mt-1">${c.preview}</div><button class="mt-3 w-full bg-blue-600 text-white py-1 rounded selectBtn" data-idx="${idx}">Select</button>`;
+                            candDiv.appendChild(card);
+                        });
+                        // attach listeners
+                        document.querySelectorAll('.selectBtn').forEach(btn => {
+                            btn.addEventListener('click', async (e) => {
+                                const idx = e.currentTarget.dataset.idx;
+                                const c = result.candidates[idx];
+                                // send select
+                                const r = await fetch('/select', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({title: c.title, content: c.content})});
+                                const j = await r.json();
+                                if (j.ok) {
+                                    resultDiv.innerText = c.content + '\n\n(Selected and saved)';
+                                } else {
+                                    resultDiv.innerHTML = `<p class="text-red-600">${j.error || 'Could not save selection'}</p>`;
+                                }
+                            });
+                        });
+                    }                }
+            } catch (err) {
+                loadingDiv.classList.add("hidden");
+                resultDiv.innerHTML = "<p class='text-red-600'>Something went wrong.</p>";
+            } finally {
+                differentBtn.disabled = false;
+            }
+        });
+
+        // History
+        const historyBtn = document.getElementById('historyBtn');
+        const historyPanel = document.getElementById('historyPanel');
+        const historyList = document.getElementById('historyList');
+
+        historyBtn.addEventListener('click', async function (e) {
+            e.preventDefault();
+            historyPanel.classList.remove('hidden');
+            await loadHistory();
+        });
+
+        async function loadHistory() {
+            historyList.innerHTML = '<p class="text-sm text-gray-500">Loading...</p>';
+            try {
+                const resp = await fetch('/history');
+                const data = await resp.json();
+                historyList.innerHTML = '';
+                if (!data.history || data.history.length === 0) {
+                    historyList.innerHTML = '<p class="text-sm text-gray-500">No history yet.</p>';
+                    return;
+                }
+                data.history.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'p-3 bg-white rounded shadow-sm cursor-pointer';
+                    div.innerHTML = `<div class="font-semibold">${item.title}</div><div class="text-sm text-gray-600 mt-1">${item.preview}</div><div class="text-xs text-gray-400 mt-2">${item.created_at}</div>`;
+                    div.addEventListener('click', async () => {
+                        // fetch full content
+                        const r = await fetch(`/history/${item.id}`);
+                        if (!r.ok) return;
+                        const d = await r.json();
+                        resultDiv.innerText = d.content;
+                        window.scrollTo({top: 0, behavior: 'smooth'});
+                    });
+                    historyList.appendChild(div);
+                });
+            } catch (err) {
+                historyList.innerHTML = '<p class="text-sm text-red-600">Could not load history.</p>';
+            }
+        }
+
+        // load history on page load (shows empty or items for anonymous or logged-in user)
+        document.addEventListener('DOMContentLoaded', function () {
+            loadHistory();
+        });
+    </script>
+
+</body>
+</html>
